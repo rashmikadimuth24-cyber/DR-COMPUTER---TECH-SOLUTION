@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Cart</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div id="site-header"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">Checkout &amp; Invoice</span>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Your Shopping Cart</h1>
+      </div>
+      <a href="shop.html" class="text-sm font-semibold text-cyan-400 hover:text-cyan-300 transition">&larr; Continue Shopping</a>
+    </div>
+
+    <div id="cart-layout" class="grid grid-cols-1 lg:grid-cols-12 gap-8"></div>
+
+    <!-- Order Confirmation Receipt -->
+    <div id="order-receipt" class="hidden glass-panel rounded-3xl p-6 sm:p-10 max-w-2xl mx-auto mt-6"></div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    (function () {
+      window.DRLayout.initLayout('cart');
+      const esc = window.DRLayout.escapeHtml;
+      let appliedPromo = null;
+      let deliveryMode = 'delivery';
+
+      function renderCart() {
+        const cfg = window.DRStore.getConfig();
+        const rawCart = window.DRStore.getCart();
+        const layout = document.getElementById('cart-layout');
+
+        const items = rawCart
+          .map((c) => {
+            const p = window.DRStore.getProductById(c.productId);
+            return p ? { product: p, qty: c.qty } : null;
+          })
+          .filter(Boolean);
+
+        if (items.length === 0) {
+          layout.innerHTML = `
+            <div class="lg:col-span-12 glass-panel rounded-3xl p-12 text-center max-w-xl mx-auto">
+              <div class="text-4xl mb-4">&#128722;</div>
+              <h2 class="font-display text-2xl font-bold text-white mb-2">Your cart is empty</h2>
+              <p class="text-sm text-slate-400 mb-6">Explore our laptops, graphics cards, monitors, and custom PCs to add items.</p>
+              <a href="shop.html" class="inline-block px-6 py-3 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">Browse Products</a>
+            </div>`;
+          window.DRLayout.updateCartBadges();
+          return;
+        }
+
+        const subtotal = items.reduce((s, it) => s + Number(it.product.price) * Number(it.qty), 0);
+        const discountAmt = appliedPromo ? Math.round((subtotal * appliedPromo.discountPercent) / 100) : 0;
+        const discounted = Math.max(0, subtotal - discountAmt);
+        const deliveryFee =
+          deliveryMode === 'pickup' || discounted >= Number(cfg.freeDeliveryThreshold || 50000)
+            ? 0
+            : Number(cfg.deliveryFee || 0);
+        const grandTotal = discounted + deliveryFee;
+
+        const itemsHtml = items
+          .map(
+            ({ product, qty }) => `
+            <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <img src="${esc(product.image || 'assets/images/hero-pc.jpg')}" onerror="this.src='assets/images/hero-pc.jpg'" class="w-24 h-20 rounded-xl object-cover bg-slate-900 shrink-0" alt="${esc(product.name)}" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs text-cyan-400 font-semibold">${esc(product.brand)} &bull; ${esc(product.category)}</div>
+                <a href="product.html?id=${encodeURIComponent(product.id)}" class="font-display font-bold text-white hover:text-cyan-300 transition block truncate">${esc(product.name)}</a>
+                <div class="text-xs text-slate-400 mt-1">Unit Price: ${window.DRStore.formatPrice(product.price)}</div>
+              </div>
+              <div class="flex items-center gap-3 self-end sm:self-center">
+                <div class="inline-flex items-center rounded-xl bg-slate-950 border border-slate-700 overflow-hidden">
+                  <button type="button" data-dec="${esc(product.id)}" class="px-3 py-1.5 text-slate-300 hover:bg-slate-800 font-bold">-</button>
+                  <span class="px-3 text-sm font-bold text-white">${qty}</span>
+                  <button type="button" data-inc="${esc(product.id)}" class="px-3 py-1.5 text-slate-300 hover:bg-slate-800 font-bold">+</button>
+                </div>
+                <div class="text-right min-w-[100px]">
+                  <div class="font-display font-bold text-white text-sm">${window.DRStore.formatPrice(product.price * qty)}</div>
+                  <button type="button" data-remove="${esc(product.id)}" class="text-xs text-rose-400 hover:text-rose-300 mt-0.5">Remove</button>
+                </div>
+              </div>
+            </div>`
+          )
+          .join('');
+
+        layout.innerHTML = `
+          <div class="lg:col-span-7 space-y-4">
+            ${itemsHtml}
+            <div class="flex items-center justify-between pt-2">
+              <button id="clear-cart-btn" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Clear All Cart Items</button>
+              <div class="text-xs text-slate-400">Try promo code: <span class="font-mono text-cyan-300">DRTECH10</span></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <form id="checkout-form" class="glass-panel rounded-3xl p-6 space-y-5 sticky top-24">
+              <h2 class="font-display text-xl font-bold text-white">Order Summary</h2>
+
+              <!-- Promo Code -->
+              <div class="flex gap-2">
+                <input id="promo-input" type="text" placeholder="Promo code (e.g. DRTECH10)" value="${appliedPromo ? esc(appliedPromo.code) : ''}" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400 uppercase" />
+                <button id="apply-promo-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold">Apply</button>
+              </div>
+
+              <!-- Fulfillment Mode -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" data-mode="delivery" class="py-2.5 rounded-xl font-semibold border transition ${
+                  deliveryMode === 'delivery'
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }">Courier Delivery</button>
+                <button type="button" data-mode="pickup" class="py-2.5 rounded-xl font-semibold border transition ${
+                  deliveryMode === 'pickup'
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }">Store Pickup (Free)</button>
+              </div>
+
+              <div class="space-y-2 text-sm border-y border-slate-800 py-4">
+                <div class="flex justify-between text-slate-300">
+                  <span>Subtotal</span>
+                  <span>${window.DRStore.formatPrice(subtotal)}</span>
+                </div>
+                ${
+                  appliedPromo
+                    ? `<div class="flex justify-between text-emerald-400">
+                        <span>Promo (${esc(appliedPromo.code)} - ${appliedPromo.discountPercent}%)</span>
+                        <span>- ${window.DRStore.formatPrice(discountAmt)}</span>
+                      </div>`
+                    : ''
+                }
+                <div class="flex justify-between text-slate-300">
+                  <span>Delivery</span>
+                  <span>${deliveryFee === 0 ? '<span class="text-emerald-400 font-semibold">FREE</span>' : window.DRStore.formatPrice(deliveryFee)}</span>
+                </div>
+                <div class="flex justify-between font-display font-bold text-lg text-white pt-2">
+                  <span>Total</span>
+                  <span class="text-cyan-400">${window.DRStore.formatPrice(grandTotal)}</span>
+                </div>
+              </div>
+
+              <!-- Customer Info -->
+              <div class="space-y-3">
+                <input id="cust-name" required type="text" placeholder="Full Name *" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+                <input id="cust-phone" required type="text" placeholder="Phone / WhatsApp Number *" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+                <input id="cust-address" ${deliveryMode === 'delivery' ? 'required' : ''} type="text" placeholder="${deliveryMode === 'delivery' ? 'Delivery Address *' : 'Note / Pickup Time (Optional)'}" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+
+              <button type="submit" class="w-full glow-btn py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-sm">
+                Confirm Order &amp; Generate Receipt
+              </button>
+            </form>
+          </div>
+        `;
+
+        // Bind controls
+        layout.querySelectorAll('[data-dec]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const id = b.getAttribute('data-dec');
+            const cur = items.find((i) => i.product.id === id);
+            if (cur) window.DRStore.updateCartQty(id, cur.qty - 1);
+            renderCart();
+          })
+        );
+        layout.querySelectorAll('[data-inc]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const id = b.getAttribute('data-inc');
+            const cur = items.find((i) => i.product.id === id);
+            if (cur) window.DRStore.updateCartQty(id, cur.qty + 1);
+            renderCart();
+          })
+        );
+        layout.querySelectorAll('[data-remove]').forEach((b) =>
+          b.addEventListener('click', () => {
+            window.DRStore.removeFromCart(b.getAttribute('data-remove'));
+            renderCart();
+          })
+        );
+        document.getElementById('clear-cart-btn').addEventListener('click', () => {
+          window.DRStore.clearCart();
+          renderCart();
+        });
+        layout.querySelectorAll('[data-mode]').forEach((b) =>
+          b.addEventListener('click', () => {
+            deliveryMode = b.getAttribute('data-mode');
+            renderCart();
+          })
+        );
+
+        document.getElementById('apply-promo-btn').addEventListener('click', () => {
+          const code = document.getElementById('promo-input').value.trim().toUpperCase();
+          const match = (cfg.promoCodes || []).find((p) => p.code.toUpperCase() === code);
+          if (match) {
+            appliedPromo = match;
+            window.DRLayout.showToast(`Promo ${match.code} applied (${match.discountPercent}% OFF)!`);
+          } else {
+            appliedPromo = null;
+            window.DRLayout.showToast('Invalid promo code', 'error');
+          }
+          renderCart();
+        });
+
+        document.getElementById('checkout-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const order = {
+            id: 'ORD-' + Date.now().toString().slice(-6),
+            customerName: document.getElementById('cust-name').value.trim(),
+            phone: document.getElementById('cust-phone').value.trim(),
+            address: document.getElementById('cust-address').value.trim() || 'Store Pickup',
+            deliveryMode,
+            items: items.map((it) => ({
+              id: it.product.id,
+              name: it.product.name,
+              qty: it.qty,
+              price: it.product.price
+            })),
+            subtotal,
+            discount: discountAmt,
+            deliveryFee,
+            total: grandTotal,
+            status: 'Pending',
+            createdAt: new Date().toLocaleString()
+          };
+
+          window.DRStore.addOrder(order);
+          window.DRStore.clearCart();
+          window.DRLayout.updateCartBadges();
+          layout.classList.add('hidden');
+          showReceipt(order, cfg);
+          window.DRLayout.showToast('Order confirmed!');
+        });
+
+        window.DRLayout.updateCartBadges();
+      }
+
+      function showReceipt(order, cfg) {
+        const receipt = document.getElementById('order-receipt');
+        receipt.classList.remove('hidden');
+
+        const linesText = order.items
+          .map((i) => `- ${i.name} x${i.qty} = ${window.DRStore.formatPrice(i.price * i.qty)}`)
+          .join('\n');
+        const waMsg = encodeURIComponent(
+          `Hello ${cfg.shopName}!\nNew Order *${order.id}*\nCustomer: ${order.customerName}\nPhone: ${order.phone}\nMode: ${order.deliveryMode}\nAddress: ${order.address}\n\nItems:\n${linesText}\n\nTotal: *${window.DRStore.formatPrice(order.total)}*`
+        );
+
+        receipt.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-5 mb-5">
+            <div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">ORDER CONFIRMED</span>
+              <h2 class="font-display text-2xl font-bold text-white mt-2">Receipt ${esc(order.id)}</h2>
+              <p class="text-xs text-slate-400">${esc(order.createdAt)} &bull; ${esc(cfg.shopName)}</p>
+            </div>
+            <button onclick="window.print()" class="no-print px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Print Invoice</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-6">
+            <div>
+              <div class="text-xs text-slate-400">Customer</div>
+              <div class="font-semibold text-white">${esc(order.customerName)}</div>
+              <div class="text-slate-300">${esc(order.phone)}</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Fulfillment (${esc(order.deliveryMode)})</div>
+              <div class="text-slate-200">${esc(order.address)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 border-y border-slate-800 py-4 mb-5 text-sm">
+            ${order.items
+              .map(
+                (it) => `
+              <div class="flex justify-between">
+                <span class="text-slate-300">${esc(it.name)} <span class="text-slate-500">x${it.qty}</span></span>
+                <span class="font-semibold text-white">${window.DRStore.formatPrice(it.price * it.qty)}</span>
+              </div>`
+              )
+              .join('')}
+          </div>
+
+          <div class="flex justify-between font-display font-bold text-xl text-white mb-6">
+            <span>Total Payable</span>
+            <span class="text-cyan-400">${window.DRStore.formatPrice(order.total)}</span>
+          </div>
+
+          <div class="no-print flex flex-wrap gap-3">
+            <a href="https://wa.me/${encodeURIComponent(cfg.whatsapp)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+              Send Order to WhatsApp
+            </a>
+            <a href="shop.html" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+              Back to Shop
+            </a>
+          </div>
+        `;
+      }
+
+      renderCart();
+    })();
+  </script>
+</body>
+</html>

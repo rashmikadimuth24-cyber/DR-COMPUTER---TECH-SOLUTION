@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About &amp; Contact</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div id="site-header"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+    <!-- About Hero -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">Who We Are</span>
+        <h1 id="about-title" class="font-display text-3xl sm:text-5xl font-bold text-white leading-tight"></h1>
+        <p id="about-desc" class="text-slate-300 text-base leading-relaxed"></p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4" id="about-stats"></div>
+      </div>
+      <div class="lg:col-span-5">
+        <div class="glass-panel rounded-3xl p-4">
+          <img id="about-img" src="assets/images/hero-pc.jpg" alt="DR Computer & Tech Solution" class="rounded-2xl w-full aspect-[4/3] object-cover" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Cards & Message Form -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-5 space-y-4">
+        <h2 class="font-display text-2xl font-bold text-white mb-2">Visit Our Showroom</h2>
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="text-xs text-cyan-400 font-bold uppercase mb-1">Store Address</div>
+          <div id="contact-address" class="text-sm text-white"></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="text-xs text-cyan-400 font-bold uppercase mb-1">Phone &amp; WhatsApp</div>
+          <div id="contact-phone" class="text-sm text-white"></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="text-xs text-cyan-400 font-bold uppercase mb-1">Email</div>
+          <div id="contact-email" class="text-sm text-white"></div>
+        </div>
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="text-xs text-cyan-400 font-bold uppercase mb-1">Opening Hours</div>
+          <div id="contact-hours" class="text-sm text-white"></div>
+        </div>
+      </div>
+
+      <form id="contact-form" class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 space-y-4">
+        <h2 class="font-display text-2xl font-bold text-white">Send Us a Message</h2>
+        <p class="text-sm text-slate-400">Questions about stock availability, bulk corporate orders, or custom builds? Drop a message below.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <input id="c-name" required type="text" placeholder="Your Name *" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          <input id="c-phone" required type="text" placeholder="Phone or Email *" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <input id="c-subject" required type="text" placeholder="Subject *" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        <textarea id="c-msg" required rows="5" placeholder="Write your message..." class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+        <button type="submit" class="glow-btn px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-sm">
+          Send Inquiry
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    (function () {
+      window.DRLayout.initLayout('about');
+      const cfg = window.DRStore.getConfig();
+      const esc = window.DRLayout.escapeHtml;
+
+      document.getElementById('about-title').textContent = cfg.aboutTitle;
+      document.getElementById('about-desc').textContent = cfg.aboutDescription;
+      document.getElementById('about-img').src = cfg.heroImage || 'assets/images/hero-pc.jpg';
+      document.getElementById('contact-address').textContent = cfg.address;
+      document.getElementById('contact-phone').textContent = cfg.phone;
+      document.getElementById('contact-email').textContent = cfg.email;
+      document.getElementById('contact-hours').textContent = cfg.hours;
+
+      document.getElementById('about-stats').innerHTML = (cfg.stats || [])
+        .map(
+          (st) => `
+          <div class="glass-panel rounded-xl p-3">
+            <div class="font-display font-bold text-lg text-cyan-400">${esc(st.value)}</div>
+            <div class="text-xs text-slate-400">${esc(st.label)}</div>
+          </div>`
+        )
+        .join('');
+
+      const form = document.getElementById('contact-form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.DRStore.addInquiry({
+          id: 'MSG-' + Date.now().toString().slice(-6),
+          type: 'General Inquiry',
+          name: document.getElementById('c-name').value.trim(),
+          contact: document.getElementById('c-phone').value.trim(),
+          subject: document.getElementById('c-subject').value.trim(),
+          device: '-',
+          message: document.getElementById('c-msg').value.trim(),
+          createdAt: new Date().toLocaleString()
+        });
+        form.reset();
+        window.DRLayout.showToast('Message sent! Viewable in Admin CMS.');
+      });
+    })();
+  </script>
+</body>
+</html>

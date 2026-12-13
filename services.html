@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Services</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div id="site-header"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="max-w-3xl mb-10">
+      <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">DR Engineering &amp; Repair Lab</span>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold text-white mt-2">Computer &amp; Tech Solutions</h1>
+      <p class="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
+        Whether you want a custom liquid-cooled gaming rig, fast laptop chip-level repair, thermal repasting, or complete office networking, our certified technicians deliver reliable turnarounds.
+      </p>
+    </div>
+
+    <!-- Services Grid -->
+    <section id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16"></section>
+
+    <!-- Booking / Custom Build Request Form -->
+    <section class="glass-panel rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div class="lg:col-span-5 space-y-5">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+          FAST QUOTE &amp; BOOKING
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Book a Repair or Custom PC Quote</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Tell us your issue, laptop model, or target gaming/workstation budget. Your request goes straight to our Admin panel and can also be sent via WhatsApp.
+        </p>
+        <div class="space-y-3 text-sm pt-2">
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+            <div class="text-xs text-slate-400">Workshop Hours</div>
+            <div id="srv-hours" class="text-white font-semibold mt-0.5"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+            <div class="text-xs text-slate-400">Direct Hotline</div>
+            <div id="srv-phone" class="text-cyan-400 font-semibold mt-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <form id="service-form" class="lg:col-span-7 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Your Name *</label>
+            <input id="srv-name" required type="text" placeholder="e.g. Kasun Perera" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Phone / WhatsApp *</label>
+            <input id="srv-contact" required type="text" placeholder="e.g. +94 77 123 4567" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Service Needed</label>
+            <select id="srv-type" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Device / Budget (Optional)</label>
+            <input id="srv-device" type="text" placeholder="e.g. ASUS TUF F15 or Rs. 350,000 Build" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Describe Your Requirement *</label>
+          <textarea id="srv-notes" required rows="4" placeholder="Explain the issue, upgrade goals, or desired PC specifications..." class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button type="submit" class="glow-btn px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-sm">
+            Submit Service Request
+          </button>
+          <button id="srv-whatsapp-btn" type="button" class="px-5 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-sm transition">
+            Send via WhatsApp
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    (function () {
+      window.DRLayout.initLayout('services');
+      const esc = window.DRLayout.escapeHtml;
+      const cfg = window.DRStore.getConfig();
+      const services = window.DRStore.getServices();
+
+      document.getElementById('srv-hours').textContent = cfg.hours;
+      document.getElementById('srv-phone').textContent = cfg.phone;
+
+      const grid = document.getElementById('services-grid');
+      const select = document.getElementById('srv-type');
+
+      grid.innerHTML = services
+        .map(
+          (srv) => `
+          <article class="glass-panel rounded-2xl p-6 card-hover flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/20">${esc(srv.turnaround)}</span>
+                <span class="text-xs font-semibold text-emerald-400">${esc(srv.priceLabel)}</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-white mb-2">${esc(srv.title)}</h3>
+              <p class="text-sm text-slate-400 leading-relaxed">${esc(srv.description)}</p>
+            </div>
+            <button type="button" data-pick-service="${esc(srv.title)}" class="w-full py-2.5 rounded-xl bg-slate-800/90 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 font-semibold text-xs transition">
+              Request This Service
+            </button>
+          </article>`
+        )
+        .join('');
+
+      services.forEach((srv) => {
+        const opt = document.createElement('option');
+        opt.value = srv.title;
+        opt.textContent = srv.title;
+        select.appendChild(opt);
+      });
+
+      grid.querySelectorAll('[data-pick-service]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          select.value = btn.getAttribute('data-pick-service');
+          document.getElementById('service-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('srv-name').focus();
+        });
+      });
+
+      const form = document.getElementById('service-form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.DRStore.addInquiry({
+          id: 'INQ-' + Date.now().toString().slice(-6),
+          type: 'Service Booking',
+          name: document.getElementById('srv-name').value.trim(),
+          contact: document.getElementById('srv-contact').value.trim(),
+          subject: select.value,
+          device: document.getElementById('srv-device').value.trim(),
+          message: document.getElementById('srv-notes').value.trim(),
+          createdAt: new Date().toLocaleString()
+        });
+        form.reset();
+        window.DRLayout.showToast('Service request submitted! Viewable inside Admin CMS.');
+      });
+
+      document.getElementById('srv-whatsapp-btn').addEventListener('click', () => {
+        const name = document.getElementById('srv-name').value.trim() || 'Customer';
+        const phone = document.getElementById('srv-contact').value.trim() || 'N/A';
+        const srv = select.value;
+        const device = document.getElementById('srv-device').value.trim() || 'Not specified';
+        const notes = document.getElementById('srv-notes').value.trim() || 'Requesting details';
+        const msg = encodeURIComponent(
+          `Hello ${cfg.shopName},\n*Service Inquiry*\nName: ${name}\nPhone: ${phone}\nService: ${srv}\nDevice/Budget: ${device}\nDetails: ${notes}`
+        );
+        window.open(`https://wa.me/${encodeURIComponent(cfg.whatsapp)}?text=${msg}`, '_blank', 'noopener,noreferrer');
+      });
+    })();
+  </script>
+</body>
+</html>
