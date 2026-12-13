@@ -1,6 +1,7 @@
 backend:
   name: github
   repo: rashmikadimuth24-cyber/DR-COMPUTER---TECH-SOLUTION
+  client_id: Ov23liF8UJLvw2yWdlta
 media_folder: assets
 collections:
   - name: pages
