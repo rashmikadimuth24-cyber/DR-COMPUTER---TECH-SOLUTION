@@ -1,0 +1,12 @@
+backend:
+name: github
+repo: rashmikadimuth24-cyber/DR-COMPUTER---TECH-SOLUTION
+media_folder: assets
+collections: 
+name: pages
+label: Pages
+folder: "pages"
+create: true
+fields:
+
+{label: "Title", name: "title", widget: "string"}
